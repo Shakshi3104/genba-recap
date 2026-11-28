@@ -273,7 +273,7 @@ const SAMPLE=[
 
 const FIRST=(()=>{try{return localStorage.getItem(KEY)===null}catch(e){return false}})();
 let st={recs:SAMPLE,color:"#e60033",name:"",home:"東京都",year:2026};
-try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s&&Array.isArray(s.recs))st={...st,...s}}catch(e){}
+try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s&&Array.isArray(s.recs))st={...st,...s,recs:s.recs.map(({_img,...r})=>r)}}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){toast("保存できませんでした（容量オーバーの可能性）")}};
 const toast=m=>{const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove("on"),2200)};
 
@@ -450,7 +450,7 @@ $("#sYear").addEventListener("change",e=>{const y=num(e.target.value);if(y>1990&
 /* ---------- image export (canvas) ---------- */
 let iSize="story",iLay="date";
 function drawPosterC(x,r,X,Y,W,H){
- if(r._img){const im=r._img,s=Math.max(W/im.width,H/im.height);x.save();x.beginPath();x.rect(X,Y,W,H);x.clip();x.drawImage(im,X+(W-im.width*s)/2,Y+(H-im.height*s)/2,im.width*s,im.height*s);x.restore();return}
+ const im=r.photo&&imgCache.get(r.photo);if(im){const s=Math.max(W/im.width,H/im.height);x.save();x.beginPath();x.rect(X,Y,W,H);x.clip();x.drawImage(im,X+(W-im.width*s)/2,Y+(H-im.height*s)/2,im.width*s,im.height*s);x.restore();return}
  const p=shapes(r),u=W/100;x.save();x.beginPath();x.rect(X,Y,W,H);x.clip();x.fillStyle=p.c;x.fillRect(X,Y,W,H);x.fillStyle=x.strokeStyle=p.ink;
  if(p.k===0){x.globalAlpha=.9;x.beginPath();x.arc(X+p.x*u,Y+p.y*u,34*u,0,7);x.fill();x.globalAlpha=.35;x.beginPath();x.arc(X+(100-p.x)*u,Y+(p.y+30)*u,22*u,0,7);x.fill()}
  else if(p.k===1){x.globalAlpha=.55;x.lineWidth=7*u;x.translate(X+50*u,Y+65*u);x.rotate((p.a%90-45)*Math.PI/180);for(let i=0;i<14;i++){x.beginPath();x.moveTo((-100+i*16)*u,-120*u);x.lineTo((-100+i*16)*u,120*u);x.stroke()}}
@@ -459,7 +459,9 @@ function drawPosterC(x,r,X,Y,W,H){
  x.restore();
  if(W>=90){const t=((r.artists&&r.artists[0])||r.title).slice(0,10);x.save();x.beginPath();x.rect(X,Y,W,H);x.clip();x.fillStyle=p.ink;x.font=`900 ${Math.round(11*u)}px "Zen Kaku Gothic New"`;x.fillText(t,X+8*u,Y+H-8*u);x.restore()}
 }
-async function loadImgs(R){await Promise.all(R.filter(r=>r.photo&&!r._img).map(r=>new Promise(ok=>{const im=new Image();im.onload=()=>{r._img=im;ok()};im.onerror=ok;im.src=r.photo})))}
+// 写真のImageは記録に持たせない（localStorageに{}として保存され、次回の描画で例外になるため）
+const imgCache=new Map();
+async function loadImgs(R){await Promise.all(R.filter(r=>r.photo&&!imgCache.has(r.photo)).map(r=>new Promise(ok=>{const im=new Image();im.onload=()=>{imgCache.set(r.photo,im);ok()};im.onerror=ok;im.src=r.photo})))}
 async function exportImg(){
  const S=stats(),W=1080,H=iSize==="story"?1920:1080,cv=document.createElement("canvas");cv.width=W;cv.height=H;const x=cv.getContext("2d");
  try{await Promise.all(['900 40px "Zen Kaku Gothic New"','40px "Dela Gothic One"'].map(f=>document.fonts.load(f,"2026公演")))}catch(e){}
