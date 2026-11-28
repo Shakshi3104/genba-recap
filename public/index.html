@@ -299,6 +299,10 @@ function posterSVG(r){
 }
 
 const yrRecs=()=>st.recs.filter(r=>String(r.date||"").startsWith(String(st.year))).sort((a,b)=>(a.date+PARTS.indexOf(a.part)).localeCompare(b.date+PARTS.indexOf(b.part)));
+// 同率1位の見出し。全部同じ回数なら数だけ、同率3つ以上は「1つ目 ほかNか所」（並びは日付順なので1つ目が最初に行ったもの）
+function topLabel(list,u){const top=list[0];if(!top)return {t:"—",all:false};const tie=list.filter(x=>x[1]===top[1]).map(x=>x[0]);
+ if(tie.length>=3&&tie.length===list.length)return {t:list.length+u,all:true};
+ return {t:tie.length<=2?tie.join("、"):`${tie[0]} ほか${tie.length-1}${u}`,all:false}}
 function count(arr){const m=new Map();arr.forEach(v=>v&&m.set(v,(m.get(v)||0)+1));return [...m].sort((a,b)=>b[1]-a[1])}
 function stats(){
  const R=yrRecs(),t=R.reduce((s,r)=>s+num(r.ticket),0),tr=R.reduce((s,r)=>s+num(r.travel),0),g=R.reduce((s,r)=>s+num(r.goods),0);
@@ -334,10 +338,10 @@ function render(){
  $("#months").innerHTML=S.months.map(m=>`<div class="mcol">${m.slice(0,9).map(r=>`<div class="pp">${posterSVG(r)}</div>`).join("")}${m.length?`<b>${m.length}</b>`:""}</div>`).join("");
  $("#mlab").innerHTML=S.months.map((m,i)=>`<span class="${S.R.length&&i===best?"on":""}">${i+1}</span>`).join("");
  // ranks
- const box=(t,list,unit,mlabel)=>{const top=list[0];const tie=list.filter(x=>top&&x[1]===top[1]).map(x=>x[0]);
-  return `<div><h2 style="font-size:15px;color:var(--sub)">${t}</h2><p class="top1">${top?esc(tie.join("、")):"—"}</p>
-  <ul class="rk">${list.slice(0,6).map(x=>`<li><span>${esc(x[0])}</span><span>${x[1]}${unit}</span><span class="meter"><i style="width:${x[1]/list[0][1]*100}%"></i></span></li>`).join("")}</ul></div>`};
- $("#ranks").innerHTML=box("いちばん会いに行ったアーティスト",S.artists,"公演")+box("いちばん通った会場",S.venues,"公演")+box("座席",S.seats,"回");
+ const box=(t,list,unit,cu)=>{const h=topLabel(list,cu);
+  return `<div><h2 style="font-size:15px;color:var(--sub)">${t}</h2><p class="top1">${esc(h.t)}</p>
+  <ul class="rk">${list.slice(0,6).map(x=>`<li><span>${esc(x[0])}</span><span>${x[1]}${unit}</span>${h.all?"":`<span class="meter"><i style="width:${x[1]/list[0][1]*100}%"></i></span>`}</li>`).join("")}</ul></div>`};
+ $("#ranks").innerHTML=box("いちばん会いに行ったアーティスト",S.artists,"公演","組")+box("いちばん通った会場",S.venues,"公演","か所")+box("座席",S.seats,"回","種類");
  // filters + stubs
  const fl=["すべて",...S.artists.map(a=>a[0])];if(!fl.includes(filter))filter="すべて";
  $("#filters").innerHTML=fl.map(f=>`<button class="${f===filter?"on":""}" data-f="${esc(f)}">${esc(f)}</button>`).join("");
@@ -486,8 +490,9 @@ async function exportImg(){
   x.fillRect(64,base+2,W-128,3);y0=base+100;
   const top=S.artists[0],tv=S.venues[0];
   x.font=`700 26px ${G}`;x.fillStyle="#6b6a66";x.fillText("いちばん会いに行った",64,y0);x.fillText("いちばん通った会場",560,y0);
-  x.fillStyle=ink;x.font=`900 44px ${G}`;fitText(x,top?top[0]:"—",64,y0+58,450);fitText(x,tv?tv[0]:"—",560,y0+58,456);
-  x.font=`700 26px ${G}`;x.fillStyle="#6b6a66";if(top)x.fillText(top[1]+"公演",64,y0+100);if(tv)x.fillText(tv[1]+"公演",560,y0+100);
+  const ha=topLabel(S.artists,"組"),hv=topLabel(S.venues,"か所");
+  x.fillStyle=ink;x.font=`900 44px ${G}`;fitText(x,ha.t,64,y0+58,450);fitText(x,hv.t,560,y0+58,456);
+  x.font=`700 26px ${G}`;x.fillStyle="#6b6a66";if(top&&!ha.all)x.fillText(top[1]+"公演",64,y0+100);if(tv&&!hv.all)x.fillText(tv[1]+"公演",560,y0+100);
   y0+=150;
  }
  // stub grid
