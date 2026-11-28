@@ -92,6 +92,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 .x{background:none;border:0;font-size:24px;width:44px;height:44px;cursor:pointer}
 .mb{padding:14px 18px 8px;overflow:auto}
 .mf{display:flex;gap:8px;justify-content:space-between;padding:12px 18px;border-top:1px solid var(--line);position:sticky;bottom:0;background:var(--paper)}
+.hello{margin:0;padding-left:1.3em}.hello li{margin-bottom:6px}
 .fl{display:block;margin-bottom:14px}
 .fl>span{display:block;font-size:13px;font-weight:700;color:var(--sub);margin-bottom:4px}
 .fl input,.fl select,.fl textarea{width:100%;font-size:16px;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);min-height:44px}
@@ -161,7 +162,7 @@ footer{color:var(--sub);font-size:13px;text-align:center;padding:24px 16px 40px}
   <div class="stubs" id="stubs"></div>
  </section>
 </main>
-<footer><details style="text-align:left;max-width:560px;margin:0 auto 14px"><summary style="cursor:pointer;font-weight:700">公演データについて</summary><p id="srcNote" style="margin:8px 0 0"></p></details>このサイトはファンが個人で作った非公式サイトで、STARTO ENTERTAINMENTおよび各アーティストとは関係ありません。<br>記録はこの端末のブラウザにだけ保存されます。機種変更前は「バックアップ」から書き出してください。</footer>
+<footer><details style="text-align:left;max-width:560px;margin:0 auto 14px"><summary style="cursor:pointer;font-weight:700">公演データについて</summary><p id="srcNote" style="margin:8px 0 0"></p></details>このサイトはファンが個人で作った非公式サイトで、STARTO ENTERTAINMENTおよび各アーティストとは関係ありません。<br>記録はこの端末のブラウザにだけ保存されます。機種変更前は「バックアップ」から書き出してください。<br><button class="btn" id="bHello" style="margin-top:12px;font-size:13px;min-height:40px">このサイトについて</button></footer>
 
 <dialog id="dEdit"><form id="fEdit" method="dialog">
  <div class="mh"><h3 id="eTitle">公演を記録</h3><button type="button" class="x" data-close aria-label="閉じる">×</button></div>
@@ -226,6 +227,19 @@ footer{color:var(--sub);font-size:13px;text-align:center;padding:24px 16px 40px}
   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" id="bLoad">読み込む（今の記録と置き換え）</button><button class="btn" id="bMerge">追加で読み込む</button></div>
  </div>
 </dialog>
+<dialog id="dHello"><div class="mh"><h3>現場記録 2026 へようこそ</h3><button class="x" data-close aria-label="閉じる">×</button></div>
+ <div class="mb">
+  <p style="margin:0 0 10px">今年行ったコンサート・ファンミを記録して、1枚のリキャップ画像にできるサイトです。</p>
+  <ol class="hello">
+   <li>「＋ 公演を記録」で公演名を検索し、入った日をタップ</li>
+   <li>座席やチケット代・遠征費・グッズ代も残せます（入れなくてもOK）</li>
+   <li>「画像で保存」で今年のまとめ画像を作って保存・共有</li>
+  </ol>
+  <p class="hint"><span id="hSample">いま表示されているのは例の記録です。</span>記録はこの端末のブラウザにだけ保存され、サーバーには送られません。</p>
+  <p class="hint">ファンが個人で作った非公式サイトで、STARTO ENTERTAINMENTおよび各アーティストとは関係ありません。</p>
+ </div>
+ <div class="mf"><button type="button" class="btn" id="hClose" data-close>例を見る</button><button type="button" class="btn pri" id="hStart">例を消してはじめる</button></div>
+</dialog>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -257,6 +271,7 @@ const SAMPLE=[
  {title:"ARASHI LIVE TOUR 2026「We are ARASHI」",artists:["嵐"],type:"コンサート",date:"2026-05-31",part:"",venue:"東京ドーム",pref:"東京都",seat:"スタンド",seatDetail:"バックスタンド",ticket:12000,travel:1200,goods:2000,color:"#1f4fd6"}
 ].map(r=>({...r,id:uid(),sample:true,companion:"",memo:"",photo:""}));
 
+const FIRST=(()=>{try{return localStorage.getItem(KEY)===null}catch(e){return false}})();
 let st={recs:SAMPLE,color:"#e60033",name:"",home:"東京都",year:2026};
 try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s&&Array.isArray(s.recs))st={...st,...s}}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){toast("保存できませんでした（容量オーバーの可能性）")}};
@@ -355,6 +370,7 @@ function openEdit(r){
  $("#fSeatD").value=fx.seatDetail||"";$("#fTicket").value=fx.ticket||"";$("#fTravel").value=fx.travel||"";$("#fGoods").value=fx.goods||"";
  $("#fWith").value=fx.companion||"";$("#fMemo").value=fx.memo||"";$("#fArtistIn").value="";$("#fPhoto").value="";$("#tQ").value="";fx.tour=null;
  $("#fDel").style.visibility=r?"visible":"hidden";
+ $("#fVenue").disabled=$("#fPref").disabled=false;$("#fVenue").placeholder="例：東京ドーム";fx.autoV="";
  drawForm();$("#dEdit").showModal();
 }
 
@@ -374,12 +390,17 @@ function drawTours(){
  res.innerHTML=!TOURS.length?`<p class="hint">公演データを読み込めませんでした。下に手入力できます。</p>`:q?(hits.length?`<div class="tlist">${hits.slice(0,10).map(({T,i})=>`<button type="button" data-ti="${i}">${esc(T.t)}<small>${esc(T.a.join("・")||"出演者未発表")}｜${T.v.length}会場</small></button>`).join("")}</div>`:`<p class="hint">見つかりませんでした。下に手入力してください。</p>`):`<p class="hint">${TOURS.length}公演を収録。見つからない公演は下に手入力できます。</p>`;
 }
 function pickTour(i){const T=TOURS[i];fx.tour=i;fx.artists=[...T.a];fx.type=T.ty||"コンサート";$("#fTitle").value=T.t;
- if(T.v.length===1){$("#fVenue").value=T.v[0][0];$("#fPref").value=T.v[0][1]}
+ if(T.v.length===1){$("#fVenue").value=fx.autoV=T.v[0][0];$("#fPref").value=T.v[0][1]}
  const used=new Set();T.a.forEach(a=>used.add(a));drawForm()}
 function toggleDate(vi,full){const v=TOURS[fx.tour].v[vi];
  const k=fx.dates.findIndex(x=>x.date===full&&x.venue===v[0]);
  if(k>=0)fx.dates.splice(k,1);else{fx.dates=fx.dates.filter(x=>x.date);fx.dates.push({date:full,part:"",venue:v[0],pref:v[1]});fx.dates.sort((a,b)=>a.date.localeCompare(b.date))}
- if(!fx.dates.length)fx.dates=[{date:"",part:""}];drawForm()}
+ if(!fx.dates.length)fx.dates=[{date:"",part:""}];syncVenue();drawForm()}
+function syncVenue(){const vs=[...new Map(fx.dates.filter(d=>d.venue).map(d=>[d.venue,d.pref])).entries()];
+ const vi=$("#fVenue"),pf=$("#fPref"),mixed=vs.length>1;
+ vi.disabled=pf.disabled=mixed;vi.placeholder=mixed?"日付ごとの会場で記録します":"例：東京ドーム";
+ if(vs.length===1){vi.value=vs[0][0];pf.value=vs[0][1];fx.autoV=vs[0][0]}
+ else if(mixed||vi.value===fx.autoV){vi.value="";pf.value="";fx.autoV=""}}
 $("#tQ").addEventListener("input",drawTours);
 function addArtist(v){v=v.trim();if(v&&!fx.artists.includes(v))fx.artists.push(v);$("#fArtistIn").value="";drawForm()}
 $("#fEdit").addEventListener("click",e=>{
@@ -387,7 +408,7 @@ $("#fEdit").addEventListener("click",e=>{
  const grp=b.parentElement.id;
  if(b.dataset.ti!==undefined){pickTour(+b.dataset.ti);return}
  if(b.dataset.tk!==undefined){const [vi,d]=b.dataset.tk.split("|");toggleDate(+vi,d);return}
- if(b.dataset.act==="tclear"){fx.tour=null;fx.dates=[{date:"",part:""}];drawForm();return}
+ if(b.dataset.act==="tclear"){fx.tour=null;fx.dates=[{date:"",part:""}];syncVenue();drawForm();return}
  if(b.dataset.v!==undefined){const k={fType:"type",fSeat:"seat"}[grp];if(k){fx[k]=fx[k]===b.dataset.v&&k!=="type"?"":b.dataset.v;drawForm()}}
  else if(b.dataset.rm!==undefined){fx.artists=fx.artists.filter(a=>a!==b.dataset.rm);drawForm()}
  else if(b.dataset.add!==undefined)addArtist(b.dataset.add);
@@ -407,7 +428,7 @@ $("#fEdit").addEventListener("submit",e=>{
  const dates=fx.dates.filter(d=>d.date);if(!dates.length){toast("日付を入れてください");return}
  const base={title:$("#fTitle").value.trim(),artists:fx.artists,type:fx.type,venue:$("#fVenue").value.trim(),pref:$("#fPref").value,seat:fx.seat,seatDetail:$("#fSeatD").value.trim(),ticket:num($("#fTicket").value),travel:num($("#fTravel").value),goods:num($("#fGoods").value),companion:$("#fWith").value.trim(),memo:$("#fMemo").value,color:fx.color,photo:fx.photo,sample:false};
  if(cur){Object.assign(cur,base,{date:dates[0].date,part:dates[0].part})}
- else dates.forEach((d,i)=>st.recs.push({...base,id:uid(),date:d.date,part:d.part,venue:d.venue||base.venue,pref:d.venue?d.pref:base.pref,travel:i?0:base.travel,goods:i?0:base.goods}));
+ else dates.forEach((d,i)=>st.recs.push({...base,id:uid(),date:d.date,part:d.part,venue:$("#fVenue").disabled?d.venue:base.venue,pref:$("#fVenue").disabled?d.pref:base.pref,travel:i?0:base.travel,goods:i?0:base.goods}));
  save();render();$("#dEdit").close();toast(cur?"更新しました":dates.length>1?`${dates.length}公演を記録しました`:"記録しました");
 });
 $("#fDel").addEventListener("click",()=>{if(!cur)return;if($("#fDel").dataset.arm!=="1"){$("#fDel").dataset.arm="1";$("#fDel").textContent="本当に削除";setTimeout(()=>{$("#fDel").dataset.arm="";$("#fDel").textContent="削除"},3000);return}
@@ -509,6 +530,10 @@ document.addEventListener("click",e=>{
 });
 document.querySelectorAll("dialog").forEach(d=>d.addEventListener("click",e=>{if(e.target===d)d.close()}));
 $("#bAdd").addEventListener("click",()=>openEdit(null));
+function openHello(){const s=st.recs.some(r=>r.sample);$("#hSample").hidden=!s;$("#hStart").hidden=!s;$("#hClose").textContent=s?"例を見る":"閉じる";$("#dHello").showModal()}
+$("#bHello").addEventListener("click",openHello);
+$("#dHello").addEventListener("close",save);
+$("#hStart").addEventListener("click",()=>{st.recs=st.recs.filter(r=>!r.sample);$("#dHello").close();render();openEdit(null)});
 $("#artistList").innerHTML=ARTISTS.map(a=>`<option value="${esc(a)}">`).join("");
 function loadTours(){fetch("tours.json",{cache:"no-cache"}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
  TOURS=(d.tours||[]).map(t=>({t:String(t.title),a:(t.artists||[]).map(String),ty:t.type,partial:t.partial,noart:t.noArtists,v:(t.venues||[]).map(v=>[String(v.name),String(v.pref),(v.dates||[]).map(String)])}));
@@ -523,6 +548,7 @@ $("#venueList").innerHTML=VENUES.map(v=>`<option value="${esc(v[0])}">`).join(""
 $("#fPref").innerHTML=`<option value="">選択</option>`+PREFS.map(p=>`<option>${p}</option>`).join("");
 $("#sHome").innerHTML=PREFS0.map(p=>`<option>${p}</option>`).join("");
 render();
+if(FIRST)openHello();
 }
 </script>
 </body>
