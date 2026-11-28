@@ -77,7 +77,7 @@ h2{font-size:20px;font-weight:900;margin:0 0 4px}
 .dt span{font-size:13px;font-weight:700;color:var(--sub)}
 .tag{display:inline-block;font-size:12px;font-weight:700;border:1px solid var(--line);border-radius:4px;padding:1px 6px;margin:0 4px 4px 0;white-space:nowrap}
 .tag.s{background:var(--c);color:var(--on);border-color:var(--c)}
-.tt{font-weight:900;font-size:16px;line-height:1.35;margin:4px 0 2px}
+.tt{font-weight:900;font-size:16px;line-height:1.35;margin:4px 0 2px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
 .vn{font-size:13px;color:var(--sub);margin-bottom:6px}
 .empty{background:var(--paper);border-radius:10px;padding:28px 20px;text-align:center;color:var(--sub)}
 .filters{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:10px}
@@ -344,7 +344,7 @@ function render(){
  const L=filter==="すべて"?S.R:S.R.filter(r=>(r.artists||[]).includes(filter));
  $("#stubs").innerHTML=L.length?L.map(r=>{const d=new Date(r.date+"T00:00");return `<button class="stub" data-id="${esc(r.id)}"><div class="pp">${posterSVG(r)}</div><div class="bd">
   <div class="dt"><b>${r.date.slice(5).replace("-",".")}</b><span>（${WD[d.getDay()]}）${r.part?esc(r.part)+"公演":""}</span></div>
-  <div class="tt">${esc(r.title)}</div><div class="vn">${esc(r.venue)}${r.pref?"・"+esc(r.pref):""}</div>
+  <div class="tt" title="${esc(r.title)}">${esc(r.title)}</div><div class="vn">${esc(r.venue)}${r.pref?"・"+esc(r.pref):""}</div>
   ${r.seat?`<span class="tag s">${esc(r.seat)}</span>`:""}${r.seatDetail?`<span class="tag">${esc(r.seatDetail)}</span>`:""}${r.type&&r.type!=="コンサート"?`<span class="tag">${esc(r.type)}</span>`:""}${r.sample?`<span class="tag">例</span>`:""}
   </div></button>`}).join(""):`<div class="empty">まだ記録がありません。<br>右上の「＋ 公演を記録」から追加できます。</div>`;
 }
