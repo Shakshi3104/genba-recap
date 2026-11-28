@@ -370,6 +370,7 @@ function openEdit(r){
  $("#fSeatD").value=fx.seatDetail||"";$("#fTicket").value=fx.ticket||"";$("#fTravel").value=fx.travel||"";$("#fGoods").value=fx.goods||"";
  $("#fWith").value=fx.companion||"";$("#fMemo").value=fx.memo||"";$("#fArtistIn").value="";$("#fPhoto").value="";$("#tQ").value="";fx.tour=null;
  $("#fDel").style.visibility=r?"visible":"hidden";
+ $("#fVenue").disabled=$("#fPref").disabled=false;$("#fVenue").placeholder="例：東京ドーム";fx.autoV="";
  drawForm();$("#dEdit").showModal();
 }
 
@@ -389,12 +390,17 @@ function drawTours(){
  res.innerHTML=!TOURS.length?`<p class="hint">公演データを読み込めませんでした。下に手入力できます。</p>`:q?(hits.length?`<div class="tlist">${hits.slice(0,10).map(({T,i})=>`<button type="button" data-ti="${i}">${esc(T.t)}<small>${esc(T.a.join("・")||"出演者未発表")}｜${T.v.length}会場</small></button>`).join("")}</div>`:`<p class="hint">見つかりませんでした。下に手入力してください。</p>`):`<p class="hint">${TOURS.length}公演を収録。見つからない公演は下に手入力できます。</p>`;
 }
 function pickTour(i){const T=TOURS[i];fx.tour=i;fx.artists=[...T.a];fx.type=T.ty||"コンサート";$("#fTitle").value=T.t;
- if(T.v.length===1){$("#fVenue").value=T.v[0][0];$("#fPref").value=T.v[0][1]}
+ if(T.v.length===1){$("#fVenue").value=fx.autoV=T.v[0][0];$("#fPref").value=T.v[0][1]}
  const used=new Set();T.a.forEach(a=>used.add(a));drawForm()}
 function toggleDate(vi,full){const v=TOURS[fx.tour].v[vi];
  const k=fx.dates.findIndex(x=>x.date===full&&x.venue===v[0]);
  if(k>=0)fx.dates.splice(k,1);else{fx.dates=fx.dates.filter(x=>x.date);fx.dates.push({date:full,part:"",venue:v[0],pref:v[1]});fx.dates.sort((a,b)=>a.date.localeCompare(b.date))}
- if(!fx.dates.length)fx.dates=[{date:"",part:""}];drawForm()}
+ if(!fx.dates.length)fx.dates=[{date:"",part:""}];syncVenue();drawForm()}
+function syncVenue(){const vs=[...new Map(fx.dates.filter(d=>d.venue).map(d=>[d.venue,d.pref])).entries()];
+ const vi=$("#fVenue"),pf=$("#fPref"),mixed=vs.length>1;
+ vi.disabled=pf.disabled=mixed;vi.placeholder=mixed?"日付ごとの会場で記録します":"例：東京ドーム";
+ if(vs.length===1){vi.value=vs[0][0];pf.value=vs[0][1];fx.autoV=vs[0][0]}
+ else if(mixed||vi.value===fx.autoV){vi.value="";pf.value="";fx.autoV=""}}
 $("#tQ").addEventListener("input",drawTours);
 function addArtist(v){v=v.trim();if(v&&!fx.artists.includes(v))fx.artists.push(v);$("#fArtistIn").value="";drawForm()}
 $("#fEdit").addEventListener("click",e=>{
@@ -402,7 +408,7 @@ $("#fEdit").addEventListener("click",e=>{
  const grp=b.parentElement.id;
  if(b.dataset.ti!==undefined){pickTour(+b.dataset.ti);return}
  if(b.dataset.tk!==undefined){const [vi,d]=b.dataset.tk.split("|");toggleDate(+vi,d);return}
- if(b.dataset.act==="tclear"){fx.tour=null;fx.dates=[{date:"",part:""}];drawForm();return}
+ if(b.dataset.act==="tclear"){fx.tour=null;fx.dates=[{date:"",part:""}];syncVenue();drawForm();return}
  if(b.dataset.v!==undefined){const k={fType:"type",fSeat:"seat"}[grp];if(k){fx[k]=fx[k]===b.dataset.v&&k!=="type"?"":b.dataset.v;drawForm()}}
  else if(b.dataset.rm!==undefined){fx.artists=fx.artists.filter(a=>a!==b.dataset.rm);drawForm()}
  else if(b.dataset.add!==undefined)addArtist(b.dataset.add);
@@ -422,7 +428,7 @@ $("#fEdit").addEventListener("submit",e=>{
  const dates=fx.dates.filter(d=>d.date);if(!dates.length){toast("日付を入れてください");return}
  const base={title:$("#fTitle").value.trim(),artists:fx.artists,type:fx.type,venue:$("#fVenue").value.trim(),pref:$("#fPref").value,seat:fx.seat,seatDetail:$("#fSeatD").value.trim(),ticket:num($("#fTicket").value),travel:num($("#fTravel").value),goods:num($("#fGoods").value),companion:$("#fWith").value.trim(),memo:$("#fMemo").value,color:fx.color,photo:fx.photo,sample:false};
  if(cur){Object.assign(cur,base,{date:dates[0].date,part:dates[0].part})}
- else dates.forEach((d,i)=>st.recs.push({...base,id:uid(),date:d.date,part:d.part,venue:d.venue||base.venue,pref:d.venue?d.pref:base.pref,travel:i?0:base.travel,goods:i?0:base.goods}));
+ else dates.forEach((d,i)=>st.recs.push({...base,id:uid(),date:d.date,part:d.part,venue:$("#fVenue").disabled?d.venue:base.venue,pref:$("#fVenue").disabled?d.pref:base.pref,travel:i?0:base.travel,goods:i?0:base.goods}));
  save();render();$("#dEdit").close();toast(cur?"更新しました":dates.length>1?`${dates.length}公演を記録しました`:"記録しました");
 });
 $("#fDel").addEventListener("click",()=>{if(!cur)return;if($("#fDel").dataset.arm!=="1"){$("#fDel").dataset.arm="1";$("#fDel").textContent="本当に削除";setTimeout(()=>{$("#fDel").dataset.arm="";$("#fDel").textContent="削除"},3000);return}
