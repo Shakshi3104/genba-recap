@@ -2,6 +2,8 @@
 
 今年行ったコンサート・ファンミを記録して、1枚のリキャップ画像（縦 9:16 / 正方形 1:1）にできるWebサイトです。STARTO ENTERTAINMENT所属アーティストの現場向けに作っています。
 
+サイト：https://genba-recap.watchosastrom3104.workers.dev/
+
 > このサイトはファンが個人で作った非公式サイトで、STARTO ENTERTAINMENTおよび各アーティストとは関係ありません。
 
 ## できること
