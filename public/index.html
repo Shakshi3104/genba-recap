@@ -77,7 +77,7 @@ h2{font-size:20px;font-weight:900;margin:0 0 4px}
 .dt span{font-size:13px;font-weight:700;color:var(--sub)}
 .tag{display:inline-block;font-size:12px;font-weight:700;border:1px solid var(--line);border-radius:4px;padding:1px 6px;margin:0 4px 4px 0;white-space:nowrap}
 .tag.s{background:var(--c);color:var(--on);border-color:var(--c)}
-.tt{font-weight:900;font-size:16px;line-height:1.35;margin:4px 0 2px}
+.tt{font-weight:900;font-size:16px;line-height:1.35;margin:4px 0 2px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
 .vn{font-size:13px;color:var(--sub);margin-bottom:6px}
 .empty{background:var(--paper);border-radius:10px;padding:28px 20px;text-align:center;color:var(--sub)}
 .filters{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:10px}
@@ -319,9 +319,9 @@ function render(){
   <div><small>遠征（海外含む）</small><span>${S.away}<i>回</i></span></div>
   <div><small>会場</small><span>${S.venues.length}<i>か所</i></span></div>
   <div><small>アーティスト</small><span>${S.artists.length}<i>組</i></span></div>
-  <div class="yen"><small>今年の現場に使った金額</small><span>${yen(S.total)}</span>
-   <div class="cost">${S.total?fix.map(p=>`<i style="width:${p[0]/S.total*100}%;background:${p[2]}"></i>`).join(""):""}</div>
-   <div class="costl">${fix.map(p=>`<span><em style="background:${p[2]}"></em>${p[1]} ${yen(p[0])}</span>`).join("")}</div></div>`;
+  ${S.total?`<div class="yen"><small>今年の現場に使った金額</small><span>${yen(S.total)}</span>
+   <div class="cost">${fix.map(p=>`<i style="width:${p[0]/S.total*100}%;background:${p[2]}"></i>`).join("")}</div>
+   <div class="costl">${fix.filter(p=>p[0]).map(p=>`<span><em style="background:${p[2]}"></em>${p[1]} ${yen(p[0])}</span>`).join("")}</div></div>`:""}`;
  // notes
  const n=[];
  if(st.recs.some(r=>r.sample))n.push(`<div class="note"><span>いま表示しているのは例の記録です。</span><button data-act="clearSample">例を消す</button></div>`);
@@ -344,7 +344,7 @@ function render(){
  const L=filter==="すべて"?S.R:S.R.filter(r=>(r.artists||[]).includes(filter));
  $("#stubs").innerHTML=L.length?L.map(r=>{const d=new Date(r.date+"T00:00");return `<button class="stub" data-id="${esc(r.id)}"><div class="pp">${posterSVG(r)}</div><div class="bd">
   <div class="dt"><b>${r.date.slice(5).replace("-",".")}</b><span>（${WD[d.getDay()]}）${r.part?esc(r.part)+"公演":""}</span></div>
-  <div class="tt">${esc(r.title)}</div><div class="vn">${esc(r.venue)}${r.pref?"・"+esc(r.pref):""}</div>
+  <div class="tt" title="${esc(r.title)}">${esc(r.title)}</div><div class="vn">${esc(r.venue)}${r.pref?"・"+esc(r.pref):""}</div>
   ${r.seat?`<span class="tag s">${esc(r.seat)}</span>`:""}${r.seatDetail?`<span class="tag">${esc(r.seatDetail)}</span>`:""}${r.type&&r.type!=="コンサート"?`<span class="tag">${esc(r.type)}</span>`:""}${r.sample?`<span class="tag">例</span>`:""}
   </div></button>`}).join(""):`<div class="empty">まだ記録がありません。<br>右上の「＋ 公演を記録」から追加できます。</div>`;
 }
@@ -462,19 +462,20 @@ async function exportImg(){
  await loadImgs(S.R);
  const C=st.color,O=onC(C),paper="#f4f2ed",ink="#18181b",D='"Dela Gothic One",sans-serif',G='"Zen Kaku Gothic New",sans-serif';
  x.fillStyle=paper;x.fillRect(0,0,W,H);
- const story=iSize==="story",heroH=story?880:470;
+ const story=iSize==="story",heroH=story?(S.total?880:700):470;
  x.fillStyle=C;x.fillRect(0,0,W,heroH);x.fillStyle=O;
- x.font=`${story?300:210}px ${D}`;x.textBaseline="alphabetic";x.fillText(String(st.year),56,story?320:230);
+ let ys=story?300:210;x.font=`${ys}px ${D}`;if(!story)while(x.measureText(String(st.year)).width>460&&ys>120){ys-=6;x.font=`${ys}px ${D}`}
+ x.textBaseline="alphabetic";x.fillText(String(st.year),56,story?320:230);
  x.font=`900 ${story?44:36}px ${G}`;x.fillText((st.name?st.name+"の":"わたしの")+"現場記録",64,story?400:290);
  const big=(v,u,X,Y,s)=>{x.font=`${s}px ${D}`;x.fillText(v,X,Y);const w=x.measureText(v).width;x.font=`900 ${s*.32}px ${G}`;x.fillText(u,X+w+8,Y)};
  const sm=(t,X,Y)=>{x.font=`700 26px ${G}`;x.globalAlpha=.85;x.fillText(t,X,Y);x.globalAlpha=1};
  if(story){sm("公演",64,480);big(String(S.R.length),"公演",64,620,150);
   const cells=[["日数",S.days,"日"],["会場",S.venues.length,"か所"],["遠征",S.away,"回"],["アーティスト",S.artists.length,"組"]];
   cells.forEach((c,i)=>{const X=560+(i%2)*250,Y=480+Math.floor(i/2)*130;x.fillRect(X,Y-36,220,3);sm(c[0],X,Y);big(String(c[1]),c[2],X,Y+72,64)});
-  x.fillRect(64,700,W-128,3);sm("今年の現場に使った金額",64,746);x.font=`80px ${D}`;x.fillText(yen(S.total),64,840);
+  if(S.total){x.fillRect(64,700,W-128,3);sm("今年の現場に使った金額",64,746);x.font=`80px ${D}`;x.fillText(yen(S.total),64,840)}
  }else{
   big(String(S.R.length),"公演",64,410,120);
-  [["日数",S.days+"日"],["会場",S.venues.length+"か所"],["金額",yen(S.total)]].forEach((c,i)=>{const X=560,Y=120+i*112;x.fillRect(X,Y-36,460,3);sm(c[0],X,Y);x.font=`56px ${D}`;x.fillText(c[1],X,Y+64)});
+  [["日数",S.days+"日"],["会場",S.venues.length+"か所"],S.total?["金額",yen(S.total)]:["遠征",S.away+"回"]].forEach((c,i)=>{const X=560,Y=120+i*112;x.fillRect(X,Y-36,460,3);sm(c[0],X,Y);x.font=`56px ${D}`;x.fillText(c[1],X,Y+64)});
  }
  // body
  x.fillStyle=ink;
@@ -491,9 +492,12 @@ async function exportImg(){
  }
  // stub grid
  const L=iLay==="date"?S.R:[...S.R].sort((a,b)=>(a.artists[0]||"").localeCompare(b.artists[0]||"")||a.date.localeCompare(b.date));
- const cols=story?6:7,gap=12,gw=(W-128-gap*(cols-1))/cols,gh=gw*1.3;
- const rows=Math.max(1,Math.floor((H-y0-60)/(gh+44)));const shown=L.slice(0,cols*rows);
- shown.forEach((r,i)=>{const X=64+(i%cols)*(gw+gap),Y=y0+Math.floor(i/cols)*(gh+44);drawPosterC(x,r,X,Y,gw,gh);x.fillStyle=ink;x.font=`30px ${D}`;x.fillText(r.date.slice(5).replace("-","."),X,Y+gh+34);if(r.part){x.font=`900 18px ${G}`;x.fillStyle="#6b6a66";x.fillText(r.part,X+gw-x.measureText(r.part).width,Y+gh+32)}});
+ const gap=12,fit=c=>{const w=(W-128-gap*(c-1))/c;return {cols:c,gw:w,gh:w*1.3,rows:Math.max(1,Math.floor((H-y0-60)/(w*1.3+44)))}};
+ // 正方形は全件が収まる範囲でいちばん大きく並べ、余白の上下中央に置く
+ let g=fit(6);if(!story){g=fit(10);for(let c=3;c<=10;c++){const f=fit(c);if(f.cols*f.rows>=L.length){g=f;break}}
+  const used=Math.min(g.rows,Math.ceil(L.length/g.cols))*(g.gh+44);y0+=Math.max(0,(H-y0-60-used)/2)}
+ const {cols,gw,gh,rows}=g;const shown=L.slice(0,cols*rows);
+ shown.forEach((r,i)=>{const X=64+(i%cols)*(gw+gap),Y=y0+Math.floor(i/cols)*(gh+44);drawPosterC(x,r,X,Y,gw,gh);x.fillStyle=ink;x.font=`${Math.min(30,Math.round(gw/4.4))}px ${D}`;const ds=r.date.slice(5).replace("-","."),dw=x.measureText(ds).width;x.fillText(ds,X,Y+gh+34);if(r.part){x.font=`900 ${Math.min(18,Math.round(gw/7))}px ${G}`;const pw=x.measureText(r.part).width;if(dw+pw+6<=gw){x.fillStyle="#6b6a66";x.fillText(r.part,X+gw-pw,Y+gh+32)}}});
  x.fillStyle="#6b6a66";x.font=`700 22px ${G}`;
  if(L.length>shown.length)x.fillText(`ほか ${L.length-shown.length}公演`,64,H-36);
  x.textAlign="right";x.fillText(`${st.year} LIVE RECAP`,W-64,H-36);x.textAlign="left";
